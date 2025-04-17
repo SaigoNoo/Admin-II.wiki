@@ -1,8 +1,12 @@
 # TP4: Configuerer un DNS
 ## Description
-Blablabla...
+Bind9 est un service qui permet, une fois écouté par une machine, de fournir des addresses IP sur base d'un nom de domaine. C'est à dire, que vous pouvez vous inventer n'importe quel DNS, toutes personnes étant connectés à votre DNS, seront en capacité d'avoir une résolution IP sur n'importe quel domaine.
 
-## Lancement initial 
+### Alors pourquoi payer un nom de domaine ?
+Ah, ça, c'est la grande question ! En fait, vous n'avez pas la possibilité de relier votre DNS a celle des autorités DNS ! Ducoup, si votre professeur essaye de taper votre nom de domaine, via n'importe quel PC, et bien, vous aurez droit à un beau: **This site can’t be reached**
+
+## Dans le VPS
+### Lancement initial 
 ```bash
 docker run -d \
   --name dns \
