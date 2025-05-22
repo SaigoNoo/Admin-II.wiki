@@ -83,5 +83,4 @@ Vous pouvez déjà si c'est pas fait, installer `dig` via le paquet `dnsutils`.
 bind9 !
 
 ### Commande pour tester le DNS Bind9
-
 `dig @localhost www.google.com`
