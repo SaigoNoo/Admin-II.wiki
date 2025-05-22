@@ -24,20 +24,25 @@ DNS ! Ducoup, si votre professeur essaye de taper votre nom de domaine, via n'im
 On peut dans un premier temps lancer bind9 via cette commande docker.<br>
 Que signifie la commande suivante ?
 
+Par facilité, nous allons éditer nos configs des dossiers In-Docker via des mounts-binds a nos dossiers systèmes !
 ```bash
+mkdir ~/docker-volume/dv0/ # Vous pouvez en créer autant et comme vous voulez, je reprends juste la convention des /dev
 docker run -d \
   --name dns \
   -p 53:53/udp \
   -p 53:53/tcp \
+  -v ~/docker-volume/dv0/:/etc/bind \
   internetsystemsconsortium/bind9:9.18
 ```
 
-| ***commande***                      | ***description***                                                   |
-|-------------------------------------|---------------------------------------------------------------------|
-| run                                 | Éxécuter directement une image                                      |
-| --name                              | Donner un nom à l'instance docker qui sera lancée                   |
-| -p                                  | Défnir le port hote:docker                                          |
-| internetsystemconsortium/bind9:9.18 | D'où provient l'image docker ! Ainsi que la version qui est la 9.18 |
+| ***commande***                      | ***description***                                                           |
+|-------------------------------------|-----------------------------------------------------------------------------|
+| run                                 | Éxécuter directement une image                                              |
+| -d                                  | Permet de détacher le processus sans bloquer le shell                       |
+| --name                              | Donner un nom à l'instance docker qui sera lancée                           |
+| -p                                  | Défnir le port hote:docker                                                  |
+| -v                                  | Le dossier user ~/docker-volume/dv0/ sera bind avec /etc/bind du docker dns |
+| internetsystemconsortium/bind9:9.18 | D'où provient l'image docker ! Ainsi que la version qui est la 9.18         |
 
 ## Potientels problèmes:
 
@@ -83,4 +88,44 @@ Vous pouvez déjà si c'est pas fait, installer `dig` via le paquet `dnsutils`.
 bind9 !
 
 ### Commande pour tester le DNS Bind9
-`dig @localhost www.google.com`
+
+`dig @127.0.0.1 www.google.com`
+
+Sortie:
+
+```text
+; <<>> DiG 9.18.33-1~deb12u2-Debian <<>> @127.0.0.1 google.com
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 11058
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: fb6f695dfc3078d401000000682f0220267b73d9498d0495 (good)
+;; QUESTION SECTION:
+;google.com.			IN	A
+
+;; ANSWER SECTION:
+google.com.		300	IN	A	172.217.20.206
+
+;; Query time: 19 msec
+;; SERVER: 127.0.0.1#53(127.0.0.1) (UDP)
+;; WHEN: Thu May 22 10:53:20 UTC 2025
+;; MSG SIZE  rcvd: 83
+```
+
+Et comme on le voit ici, dans **;; ANSWER SECTION** google.com renvoie une IP, donc BIND9 fonctionne très bien !
+
+## Configurer BIND9
+Consigne du wiki ADMIN:
+> La résolution de noms n’est pas le mode souhaité pour notre container, puisque nous voulons un serveur de noms pour notre zone. Notre serveur DNS doit plutôt être configuré avec les fonctionnalités suivantes :
+> - Interdiction de la récursion et de la mise en cache 
+> - Requêtes acceptées depuis tout l’Internet (nous souhaitons définir une zone publique)
+> - Définition du serveur en tant que maître de la zone, en lui indiquant le fichier de zone à utiliser. 
+> - Nous n’avons actuellement qu’un seul serveur autoritaire (serveur primaire). Il faut donc désactiver le transfert de zone puisqu’il n’y a pas de serveur secondaire.
+
+### Éditer les configs
+Vous vous souvenez quand on a fait un: `-v ~/bind9-config:/etc/bind` ?
+Grace à ca, nous pourrons modifier à chaud nos configurations !
