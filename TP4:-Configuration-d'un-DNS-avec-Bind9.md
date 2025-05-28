@@ -1,9 +1,9 @@
 # Ressources:
 
-| Info       | Value                                                    |
-|------------|----------------------------------------------------------|
-| Lien du tp | [Lien](https://epheclln.github.io/admin-II/tps/TP4.html) |
-| Accès      | SSH                                                      |
+| Info            | Value                                                         |
+|-----------------|---------------------------------------------------------------|
+| Lien vers le TP | [EPHEC-LLN](https://epheclln.github.io/admin-II/tps/TP4.html) |
+| Accès           | [SSH](ssh://debian@ephec.doussis.be)                          |
 
 # Description
 
@@ -25,6 +25,7 @@ On peut dans un premier temps lancer bind9 via cette commande docker.<br>
 Que signifie la commande suivante ?
 
 Par facilité, nous allons éditer nos configs des dossiers In-Docker via des mounts-binds a nos dossiers systèmes !
+
 ```bash
 mkdir ~/docker-volume/dv0/ # Vous pouvez en créer autant et comme vous voulez, je reprends juste la convention des /dev
 docker run -d \
@@ -74,6 +75,8 @@ sudo systemctl stop systemd-resolved.service
 sudo systemctl disable systemd-resolved.service
 ```
 
+> ❗ Si vous désactivez systemd-resolved.service, votre machine ne saura plus résoudre les DNS le temps de configurer le votre ❗
+
 Une fois terminé, checkez via `sudo lsof -i :53`.
 Si le port est libre relancez la commande docker !
 > Pensez à supprimer le container avant: `sudo docker rm dns`
@@ -119,13 +122,115 @@ google.com.		300	IN	A	172.217.20.206
 Et comme on le voit ici, dans **;; ANSWER SECTION** google.com renvoie une IP, donc BIND9 fonctionne très bien !
 
 ## Configurer BIND9
+
 Consigne du wiki ADMIN:
-> La résolution de noms n’est pas le mode souhaité pour notre container, puisque nous voulons un serveur de noms pour notre zone. Notre serveur DNS doit plutôt être configuré avec les fonctionnalités suivantes :
-> - Interdiction de la récursion et de la mise en cache 
+> La résolution de noms n’est pas le mode souhaité pour notre container, puisque nous voulons un serveur de noms pour
+> notre zone. Notre serveur DNS doit plutôt être configuré avec les fonctionnalités suivantes :
+> - Interdiction de la récursion et de la mise en cache
 > - Requêtes acceptées depuis tout l’Internet (nous souhaitons définir une zone publique)
-> - Définition du serveur en tant que maître de la zone, en lui indiquant le fichier de zone à utiliser. 
-> - Nous n’avons actuellement qu’un seul serveur autoritaire (serveur primaire). Il faut donc désactiver le transfert de zone puisqu’il n’y a pas de serveur secondaire.
+> - Définition du serveur en tant que maître de la zone, en lui indiquant le fichier de zone à utiliser.
+> - Nous n’avons actuellement qu’un seul serveur autoritaire (serveur primaire). Il faut donc désactiver le transfert de
+    zone puisqu’il n’y a pas de serveur secondaire.
 
 ### Éditer les configs
+
 Vous vous souvenez quand on a fait un: `-v ~/bind9-config:/etc/bind` ?
 Grace à ca, nous pourrons modifier à chaud nos configurations !
+
+### Analyse d'un exemple de fichier de zone
+
+```bash
+options {
+  directory "/var/cache/bind";
+  version "let a message";
+  allow-query { none; };
+  allow-query-cache { none; };
+  recursion no;
+};
+
+zone "<zone>.<domaine>.<topld>." {
+  type master;
+  file "/etc/bind/<zone>.zone";
+  allow-transfer {
+    none;
+  };
+};
+```
+| Clés                  | Arguments                                                      | Explications                                                                                               |
+|-----------------------|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| options               | ~~None~~                                                       | Utilisé pour contenir des arguments                                                                        |
+| directory [x]         | ``/home/$USER/datas/bind9``                                    | Répértoire ou BIND9 va stocker ses fichiers                                                                |
+| version [x]           | ``any``                                                        | Permet de laisser un message aux clients, ca permet de rendre la ZONE confidentielle                       |
+| allow-query [x]       | ``{ any }``, ``{192.168.0.4}``, ``{192.168.0.4, 192.168.0.5}`` | Permet d'autoriser à { x } (où **any** = *N'importe*, **x.x.x.x** = *Une addresse IP*) d'interroger le DNS |
+| allow-query-cache [x] | { any }, {192.168.0.4}, {192.168.0.4, 192.168.0.5}             | Permet d'interroger le cache-DNS à { x } (où **any** = *N'importe*, **x.x.x.x** = *Une addresse IP*)       |
+| recursive [x]         | ``yes``/``no``                                                 | **Autorise** ou **refuse** au serveur DNS de traduire nom de domaine d'une zone ne lui appartenant pas...  |
+| zone [x]              | ``mydomain.ephec.be.``                                         | Permet de **configurer** le domaine spécifié !                                                             |
+| type [x]              | ``master``                                                     | Définit ce domaine comme maitre car il possède le fichier de configuration (CNAME, A, MX, ...)             |
+| allow-transfer        | ``none``                                                       | Ici on interdit la copie de la config vers d'autres serveurs                                               |
+
+### Modèle selon consignes
+#### 1.2.2. Configuration du mode autoritaire
+>La résolution de noms n’est pas le mode souhaité pour notre container, puisque nous voulons un serveur de noms pour notre zone. Notre serveur DNS doit plutôt être configuré avec les fonctionnalités suivantes :
+- Interdiction de la récursion et de la mise en cache
+- Requêtes acceptées depuis tout l’Internet (nous souhaitons définir une zone publique)
+- Définition du serveur en tant que maître de la zone, en lui indiquant le fichier de zone à utiliser.
+- Nous n’avons actuellement qu’un seul serveur autoritaire (serveur primaire). Il faut donc désactiver le transfert de zone puisqu’il n’y a pas de serveur secondaire.
+
+#### tp4.conf
+````bash
+options {
+  directory "/var/cache/bind";
+  version "not currently available";
+  allow-query { any; };
+  allow-query-cache { none; };
+  recursion no;
+};
+
+zone "tp4.ephec-ti.be." {
+  type master;
+  file "/etc/bind/tp4.zone";
+  allow-transfer { none; };
+};
+````
+#### tp4.zone
+````bash
+$TTL 86400
+@   IN  SOA ns1.tp4.ephec-ti.be. admin.tp4.ephec-ti.be. (
+            2025052801 ; Serial
+            3600       ; Refresh
+            1800       ; Retry
+            1209600    ; Expire
+            86400 )    ; Minimum TTL
+
+    IN  NS  ns1.tp4.ephec-ti.be.
+
+ns1  IN  A   192.168.10.2
+www  IN  A   192.168.10.3
+mail IN  A   192.168.10.4
+````
+#### Commande a lancer
+```bash
+docker run \
+  -d \
+  --name=dns \
+  -p 53:53/udp \
+  -p 53:53/tcp \
+  --mount type=bind,source=tp4.conf,target=/etc/bind/named.conf \
+  --mount type=bind,source=tp4.zone,target=/etc/bind/tp4.zone \
+  internetsystemsconsortium/bind9:9.18
+```
+ou bien en docker-compose.yaml:
+```yaml
+version: "3"
+
+services:
+  dns:
+    image: internetsystemsconsortium/bind9:9.18
+    container_name: dns
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+    volumes:
+      - ./tp4.conf:/etc/bind/named.conf
+      - ./tp4.zone:/etc/bind/tp4.zone
+```
