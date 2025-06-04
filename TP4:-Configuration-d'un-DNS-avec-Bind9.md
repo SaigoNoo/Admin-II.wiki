@@ -75,11 +75,7 @@ sudo systemctl stop systemd-resolved.service
 sudo systemctl disable systemd-resolved.service
 ```
 
-> ❗ Si vous désactivez systemd-resolved.service, votre machine ne saura plus résoudre les DNS le temps de configurer le votre ❗
-
-Une fois terminé, checkez via `sudo lsof -i :53`.
-Si le port est libre relancez la commande docker !
-> Pensez à supprimer le container avant: `sudo docker rm dns`
+> ❗ Si vous désactivez systemd-resolved.service, votre machine ne saura plus résoudre les DNS le temps de configurer le votre DNS sous Docker, attribuez un autre port que le 53 dans docker. ❗
 
 ## Tester Bind9
 
@@ -186,51 +182,58 @@ options {
   recursion no;
 };
 
-zone "tp4.ephec-ti.be." {
+zone "ephec-dns.be." {
   type master;
-  file "/etc/bind/tp4.zone";
+  file "/etc/bind/zones/ns1.ephec-dns.be.zone";
   allow-transfer { none; };
 };
 ````
 #### tp4.zone
-````bash
+````bind9
 $TTL 86400
-@   IN  SOA ns1.tp4.ephec-ti.be. admin.tp4.ephec-ti.be. (
+@   IN  SOA ns1.ephec-dns.be. admin.ephec-dns.be. (
             2025052801 ; Serial
             3600       ; Refresh
             1800       ; Retry
             1209600    ; Expire
             86400 )    ; Minimum TTL
 
-    IN  NS  ns1.tp4.ephec-ti.be.
+    IN  NS  ns1.ephec-dns.be.
 
-ns1  IN  A   192.168.10.2
-www  IN  A   192.168.10.3
-mail IN  A   192.168.10.4
+@       IN      A               10.11.12.13
+ns1     IN      A               10.11.12.13
+www     IN      CNAME           @
+mail    IN      MX      10      @
 ````
-#### Commande a lancer
-```bash
-docker run \
-  -d \
-  --name=dns \
-  -p 53:53/udp \
-  -p 53:53/tcp \
-  --mount type=bind,source=tp4.conf,target=/etc/bind/named.conf \
-  --mount type=bind,source=tp4.zone,target=/etc/bind/tp4.zone \
-  internetsystemsconsortium/bind9:9.18
-```
-ou bien en docker-compose.yaml:
+#### docker-compose.yaml
 ```yaml
 version: "3"
 
 services:
   dns:
     image: internetsystemsconsortium/bind9:9.18
-    container_name: dns
+    container_name: dnsdocker
     ports:
-      - "53:53/udp"
-      - "53:53/tcp"
+      - "533:53/udp"
+      - "533:53/tcp"
     volumes:
+      - ./tp4.zone:/etc/bind/zones/ns1.ephec-dns.be.zone
       - ./tp4.conf:/etc/bind/named.conf
-      - ./tp4.zone:/etc/bind/tp4.zone
+```
+> Remarque: Vous aurez remarqué que j'ai mappé le port 533, sinon docker rentre en conflit avec le vrai port 53, qui est nécessaire pour la résolution des noms de domaines niveau stack OS ! 
+
+Vous pouvez dès lors lancer la commande suivante
+```bash
+docker-compose up -d
+```
+> N'hésitez pas a faire un ``docker container ls`` et un ``docker stop dnsdocker``
+
+### Tester la zone:
+> Au sein de la stack OS, vous avez un utilitaire dig, on va l'utiliser pour résoudre un DNS en appelant le resolver qui tourne sur le port 533:
+
+```bash
+dig @localhost -p 533 ns1.ephec-dns.be +noall +answer 
+ns1.ephec-dns.be.       86400   IN      A       10.11.12.13 
+dig @localhost -p 533 ephec-dns.be +noall +answer 
+ephec-dns.be.           86400   IN      A       10.11.12.13 
 ```
