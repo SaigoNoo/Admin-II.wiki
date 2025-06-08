@@ -205,7 +205,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./index.php:/var/www/html/index.php
+      - ./www:/var/www/html          
       - ./default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - php
