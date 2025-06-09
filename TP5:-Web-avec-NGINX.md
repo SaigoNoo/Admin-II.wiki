@@ -127,47 +127,65 @@ INSERT INTO products (product_name,product_price) VALUES ("Set de 100 cubes mult
 ### Étape 3: Créer le code PHP
 ```php
 <html>
-<style>
-   table,
-   th,
-  td {
-     padding: 10px;
-     border: 1px solid black;
-     border-collapse: collapse;
-  }
-</style>
-
 <head>
-<title>Catalogue WoodyToys</title>
+  <title>Catalogue WoodyToys</title>
+  <style>
+     table, th, td {
+       padding: 10px;
+       border: 1px solid black;
+       border-collapse: collapse;
+     }
+  </style>
 </head>
-
 <body>
+
 <h1>Catalogue WoodyToys</h1>
 
 <?php
 $dbname = 'woodytoys';
 $dbuser = 'admin';
 $dbpass = 'passworddemo';
-$dbhost = '172.17.0.5';
-$connect = mysqli_connect($dbhost, $dbuser, $dbpass) or die("Unable to connect to '$dbhost'");
-mysqli_select_db($connect,$dbname) or die("Could not open the database '$dbname'");
-$result = mysqli_query($connect,"SELECT id, product_name, product_price FROM products");
+$dbhost = 'host.docker.internal'; // ou 172.17.0.1 si host.docker.internal ne marche pas
+
+// Correction ici : c'est new mysqli (pas mysqli_connect)
+$connect = new mysqli($dbhost, $dbuser, $dbpass, $dbname);
+
+// Check la connexion
+if ($connect->connect_error) {
+    die("Échec de la connexion : " . $connect->connect_error);
+}
+
+// Requête SQL
+$result = $connect->query("SELECT id, product_name, product_price FROM products");
+
+if ($result && $result->num_rows > 0):
 ?>
 
 <table>
-<tr>
- <th>Numéro de produit</th>
- <th>Descriptif</th>
- <th>Prix</th>
-</tr>
+  <tr>
+    <th>Numéro de produit</th>
+    <th>Descriptif</th>
+    <th>Prix</th>
+  </tr>
 
-<?
-while ($row = mysqli_fetch_array($result)) {
-  printf("<tr><th>%s</th> <th>%s</th> <th>%s</th></tr>", $row[0], $row[1],$row[2]);
-}
-?>
+  <?php while ($row = $result->fetch_assoc()): ?>
+    <tr>
+      <td><?= htmlspecialchars($row['id']) ?></td>
+      <td><?= htmlspecialchars($row['product_name']) ?></td>
+      <td><?= htmlspecialchars($row['product_price']) ?> €</td>
+    </tr>
+  <?php endwhile; ?>
 
 </table>
+
+<?php
+else:
+    echo "<p>Aucun produit trouvé.</p>";
+endif;
+
+$connect->close();
+?>
+
 </body>
 </html>
 ```
@@ -222,3 +240,22 @@ networks:
   webnet:
     driver: bridge
 ```
+
+### Étape 6: Permettre à docker de recevoir des requetes depuis docker
+> Il faut modifier la bind-address dans les paramètres, en raison de tests uniquement, on va autoriser l'écoute sur 0.0.0.0, mais à éviter en prod, uniquement pour des test.
+
+/etc/mysql/mariadb.conf.d/50-server.cnf
+```cnf
+bind-address            = 0.0.0.0
+```
+Ensuite autoriser l'accès pour 'admin' via 'une IP':
+```bash
+sudo mariadb -u root
+CREATE USER 'admin'@'172.25.0.2' IDENTIFIED BY 'passworddemo';
+GRANT ALL PRIVILEGES ON woodytoys.* TO 'admin'@'172.25.0.2';
+FLUSH PRIVILEGES;
+```
+
+### Étape 7: Tester
+> Dans Webmin, on a un utilitaire "Tunnel HTTP", qui nous permet de faire des requêtes internes sur un navigateur.
+![image](https://github.com/user-attachments/assets/612e86fa-171d-42cb-adc4-a768b7563a42)
