@@ -251,8 +251,8 @@ bind-address            = 0.0.0.0
 Ensuite autoriser l'accès pour 'admin' via 'une IP':
 ```bash
 sudo mariadb -u root
-CREATE USER 'admin'@'172.25.0.2' IDENTIFIED BY 'passworddemo';
-GRANT ALL PRIVILEGES ON woodytoys.* TO 'admin'@'172.25.0.2';
+CREATE USER 'admin'@'%' IDENTIFIED BY 'passworddemo';
+GRANT ALL PRIVILEGES ON woodytoys.* TO 'admin'@'%';
 FLUSH PRIVILEGES;
 ```
 
