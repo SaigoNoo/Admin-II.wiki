@@ -1,4 +1,5 @@
 
+
 # Ressources:
 
 | Info            | Value                                                         |
@@ -9,211 +10,77 @@
 
 # Description
 
-NGINX est un moteur Web, concurent à Apache ! Il se veut plus optimisé, et performant que Apache.
-NGINX gère également mieux les proxy reverse, mais a l'instar de Apache, il ne gère pas les .htaccess, fortement utilisés par des apps comme WordPress.
-
-## Ooooh coool, je peux faire mon site web ?
-
-Oui, il suffit de faire une bonne config, un pointage correct sur le dossier ou le service au travers d'un proxy reverse, et d'un pointage DNS !
+Maintenant que nous avons déployé notre serveur NGINX, il faut prêter attention à l'aspect sécurité !
+Il y a plusieurs technologies que l'on peut mettre en place, certaines ont déjà été déployées dans le TP3.
+Les principales ici seront:
+- HTTPS
+- HSTS
+- Éventuellement un moyen de chiffrement des données sensibles
+- Fichiers .env
 
 # Dans le VPS
 
-## Lancement initial
-On pourrait commencer par créer un fichier de config, mais ici ca ne sera pas nécessaire, car la config par défaut de NGINX propose déjà l'accès à index.html, mais voila quand même la syntaxe:
-```conf
-events {
-}
-http {
-	server {
-	    listen          80;
-	    server_name     localhost;
-	    index           index.html;
-	    root            /var/www/html/;
-	}
-}
+## Base de donnée
+Comme dit dans le TP3, on utilisera MariaDB sur la stack hôte. La raison ? Je trouve qu'utiliser plusieurs instances de base de données et très peu pratique, autant d'un point de vue "utilisation" des ressources, que redondance. En effet, une base de donnée et censé être unique, centralisée. Dans mes configurations docker-compose, je donnerai accès a cette base de donnée, afin que tout les TP usent de cette DB en commun, ce qui est également pratique si je dois partager des données communes entre environnements docker.
 
-```
-On peut commencer par créer notre docker-compose.yaml:
-```yaml
-version: "3"
+### HTTPS
+HTTPs est la combinaison de HTTP et Secured. Il permet à l'aide certificats SSL d'authentifier une connexion, la chiffrer et offre un niveau supérieur de sécurité dans une infrastructures réseau ! NGINX supporte le HTTPS !
+En temps normal, on doit utiliser une autorité de certification: Let's Encrypt. Ils ont développé un utilitaire appelé: **Certbot**, qui nous permet de déployer et intégrer facilement un certificat SSL, mais comme ici, nos DNS sont locaux et non déployés sur Internet, on pourra pas en obtenir. Nous allons donc utiliser OpenSSL pour configurer des certificats auto-signés !
 
-services:
-  web:
-    image: nginx:latest
-    container_name: nginxdocker
-    ports:
-      - "8080:80"
-    volumes:
-      - ./index.html:/usr/share/nginx/html/index.html:ro
-```
-Ainsi que crée un bête fichier index.html:
-```html
-<html>
-        <body>
-                <h1>Coucou on dirait NGINX fonctionne !</h1>
-        </body>
-</html>
-```
-On fait notre: ``docker-compose up -d`` et le service tourne !
-## Tester Bind9
-> Pour tester l'accès au site, on va utiliser lynx (``sudo apt-get install lynx``)
+Script pour générer le certificat SSL !
 ```bash
-lynx localhost:8080
-``` 
-![](https://i.imgur.com/DFxz8D1.png)
+#!/bin/sh
 
-### VirtualHosting
-Le VirtualHosting est un concept dans Apache et NGINX qui permet au sein d'un même moteur web, d'avoir plusieurs instances d'Apache, qui tourne sur la même machine et sur le même port d'écoute si on le souhaite !
+CERT_PATH="/etc/nginx/certs/selfsigned.crt"
+KEY_PATH="/etc/nginx/certs/selfsigned.key"
+DOMAIN=${1:-localhost}  # si pas d'argument, fallback sur localhost
 
-Exemple de syntaxe:
-```nginx
-# Virtual Host 1
-server {
-    listen 80;
-    server_name www.ephec-dns.be;
+if [ ! -f "$CERT_PATH" ] || [ ! -f "$KEY_PATH" ]; then
+  echo "🔐 Génération du certificat SSL auto-signé pour $DOMAIN..."
+  openssl req -x509 -nodes -days 365 \
+    -newkey rsa:2048 \
+    -keyout "$KEY_PATH" \
+    -out "$CERT_PATH" \
+    -subj "/CN=$DOMAIN"
+else
+  echo "✅ Certificats déjà présents, rien à faire."
+fi
 
-    root /var/www/ephec1/;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ =404;
-    }
-}
-
-# Virtual Host 2
-server {
-    listen 80;
-    server_name www2.ephec-dns.be;
-
-    root /var/www/ephec2/;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ =404;
-    }
-}
-```
-Et la on aura 2 instances dans une même config (vous pouvez également séparer vos config si la structure l'impose !
-
-## Logs
-Alors, HYPER HYPER important ! Les logs, c'est 80% de troubleshoot, ca aide quasi tout le temps a savoir pourquoi un serveur ne réponds pas convenablement a une requête HTTP !
-Alors comment faire ? 
-Très simple: Dans le VirtualHost, vous insérez ceci (où \<site> peut vous aider a identifier un log. 
-```nginx
-{
-  access_log /var/log/nginx/access-<site>.log;
-  error_log /var/log/nginx/error-<site>.log;
-}
+# Lance nginx ensuite
+nginx -g "daemon off;"
 ```
 
-## Site dynamique
-Un site dynamique, c'est un site où vous pouvez afficher un site au client, mais dont le contenu sera différent du fichier source fourni par le serveur initialement !
-
-### Étape 1: Base de donnée
-Alors, personnellement, je ne trouve pas l'idée de déployer une base de donnée via Docker terrible. Le but d'une base de donnée est de centraliser toutes les données, et si on s'amuse a crée une base de donnée par docker, on se retrouve avec beaucoup d'instances !
-
-### Étape 2: Créer la table et donner les accès a un utilisateur
-```sql
-CREATE DATABASE woodytoys;
-GRANT ALL PRIVILEGES ON woodytoys.* TO admin@localhost;
-FLUSH PRIVILEGES;
-```
-Ensuite avec les accès utilisateur (moi c'est admin):
-```sql
-USE woodytoys;
-CREATE TABLE products (id mediumint(8) unsigned NOT NULL auto_increment,product_name varchar(255) default NULL,product_price varchar(255) default NULL,PRIMARY KEY (id)) AUTO_INCREMENT=1;
-INSERT INTO products (product_name,product_price) VALUES ("Set de 100 cubes multicolores","50"),("Yoyo","10"),("Circuit de billes","75"),("Arc à flèches","20"),("Maison de poupées","150");
-```
-
-### Étape 3: Créer le code PHP
-```php
-<html>
-<head>
-  <title>Catalogue WoodyToys</title>
-  <style>
-     table, th, td {
-       padding: 10px;
-       border: 1px solid black;
-       border-collapse: collapse;
-     }
-  </style>
-</head>
-<body>
-
-<h1>Catalogue WoodyToys</h1>
-
-<?php
-$dbname = 'woodytoys';
-$dbuser = 'admin';
-$dbpass = 'passworddemo';
-$dbhost = 'host.docker.internal'; // ou 172.17.0.1 si host.docker.internal ne marche pas
-
-// Correction ici : c'est new mysqli (pas mysqli_connect)
-$connect = new mysqli($dbhost, $dbuser, $dbpass, $dbname);
-
-// Check la connexion
-if ($connect->connect_error) {
-    die("Échec de la connexion : " . $connect->connect_error);
-}
-
-// Requête SQL
-$result = $connect->query("SELECT id, product_name, product_price FROM products");
-
-if ($result && $result->num_rows > 0):
-?>
-
-<table>
-  <tr>
-    <th>Numéro de produit</th>
-    <th>Descriptif</th>
-    <th>Prix</th>
-  </tr>
-
-  <?php while ($row = $result->fetch_assoc()): ?>
-    <tr>
-      <td><?= htmlspecialchars($row['id']) ?></td>
-      <td><?= htmlspecialchars($row['product_name']) ?></td>
-      <td><?= htmlspecialchars($row['product_price']) ?> €</td>
-    </tr>
-  <?php endwhile; ?>
-
-</table>
-
-<?php
-else:
-    echo "<p>Aucun produit trouvé.</p>";
-endif;
-
-$connect->close();
-?>
-
-</body>
-</html>
-```
-
-### Étape 4: Créer le fichier default.config
+Le fichier default.conf
 ```nginx
 server {
     listen 80;
-    server_name www.ephec-dns.be;
+    server_name localhost;
+    return 301 https://$host:4433$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name localhost;
+
+    ssl_certificate /etc/nginx/certs/selfsigned.crt;
+    ssl_certificate_key /etc/nginx/certs/selfsigned.key;
 
     root /var/www/html;
     index index.php index.html;
 
     location / {
-        try_files $uri $uri/ /index.php?$args;
+        try_files $uri $uri/ =404;
     }
 
     location ~ \.php$ {
         include fastcgi_params;
         fastcgi_pass php:9000;
         fastcgi_index index.php;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param SCRIPT_FILENAME /var/www/html$fastcgi_script_name;
     }
 }
 ```
-
-### Étape 5: Créer le docker-compose.yaml
+Le docker-compose.yaml
 ```yaml
 version: '3.9'
 
@@ -222,12 +89,16 @@ services:
     image: nginx:latest
     container_name: nginxdocker
     ports:
-      - "8080:80"
+      - "80:80"
+      - "443:443"
     volumes:
-      - ./www:/var/www/html          
-      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./www:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs
+      - ./scripts/generate-cert.sh:/docker-entrypoint.d/generate-cert.sh
     depends_on:
       - php
+    entrypoint: /docker-entrypoint.d/generate-cert.sh
 
   php:
     image: php:8.3-fpm
@@ -238,25 +109,46 @@ services:
       sh -c "docker-php-ext-install mysqli && php-fpm"
 
 networks:
-  webnet:
+  default:
     driver: bridge
 ```
-
-### Étape 6: Permettre à docker de recevoir des requetes depuis docker
-> Il faut modifier la bind-address dans les paramètres, en raison de tests uniquement, on va autoriser l'écoute sur 0.0.0.0, mais à éviter en prod, uniquement pour des test.
-
-/etc/mysql/mariadb.conf.d/50-server.cnf
-```cnf
-bind-address            = 0.0.0.0
-```
-Ensuite autoriser l'accès pour 'admin' via 'une IP':
+Et il reste plus qu'à exécuter ceci:
 ```bash
-sudo mariadb -u root
-CREATE USER 'admin'@'172.25.0.2' IDENTIFIED BY 'passworddemo';
-GRANT ALL PRIVILEGES ON woodytoys.* TO 'admin'@'172.25.0.2';
-FLUSH PRIVILEGES;
+chmod +x scripts/generate-cert.sh
+docker compose up --build
 ```
+Normalement on aura ceci:
+```bash
+debian@vps-69a439fb:~/tp/tp6$ docker compose up --build 
+WARN[0000] /home/debian/tp/tp6/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion 
+[+] Running 3/3  
+  ✔ Network tp6_default Created  0.1s 
+  ✔ Container php Created  0.1s 
+  ✔ Container nginxdocker Created  0.0s 
+Attaching to nginxdocker, php 
+nginxdocker  | 🔐 Génération du certificat SSL auto-signé pour localhost... 
+nginxdocker  | ..+.......+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*......+...............+...+...+...+.+..............+.+...+...+...+...............+......+...+......+..+..........+........+.+...+...+..+.+......+......+.....+....+++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++*.....+..+....+........+.......+.....+......+.......+..+...+..........+......+......+...+...+........+.........+......+.......+..+.+.....+......................+...+...........+..........+..............+.+......+......
+...+...+......+..............+.+..+....+...+...+..+...+...+......+.+.....+............+.+......+...+.....+......................+......+..+...............+......+.+.....+.+.....+....+......+.....+.......+...+..+.+..............+......+....+......+.........+..+...+....
+...+.........+..+..........+.....+...+....+..+.+............+..+.............+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ 
+nginxdocker  | ..+.........+......+....+.....+.............+..+.+.....+....+...+.....+...+...+..........+..+...+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*...+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*.......+............+.
+........+................+...+...........+....+............+...+......+.....+.+......+..+.+.....+.+.....+....+...........+......+.........+..........+......+.....+.............+...........+......+...+....+........+....+......+..+......+.......+...............+........
++.+......+.....+...+.......+...+.........+.....+.+..+...+.........+......+....+..+...+.......+........+.............+.....+...+.+.........+..+.......+......+..+....+...+..+...+.............+..+.+...........+..........+.....+.+..............+.+........+......+.+.......
+.+....+...+...+...............+..+....+...............+.....+...+......+.+.........+..+...+.+...+..+.........+....+...........+....+.....+............+....+.........+...+..+......+....+..+....+.....+......+...+...+...+.+......+..+.......+...+......+..+...............+
+....+.....+...+...+.......+.....+................+......+...........+.......+........+...+.+.........+.....+..........+...............+..+....+...............+...+..+.+.........+........+..........+...........+......+.+.....+...+.......+..+...+.......+++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++ 
+nginxdocker  | ----- 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: using the "epoll" event method 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: nginx/1.27.5 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: built by gcc 12.2.0 (Debian 12.2.0-14) 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: OS: Linux 6.1.0-35-cloud-amd64 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: getrlimit(RLIMIT_NOFILE): 1048576:1048576 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: start worker processes 
+nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: start worker process 9 
+php          | Configuring for:
+```
+Si on tape: https://localhost:4433
 
-### Étape 7: Tester
-> Dans Webmin, on a un utilitaire "Tunnel HTTP", qui nous permet de faire des requêtes internes sur un navigateur.
-![image](https://github.com/user-attachments/assets/612e86fa-171d-42cb-adc4-a768b7563a42)
+![image](https://github.com/user-attachments/assets/749a513c-a666-4d67-b86f-9e46c444d7ac)
+
+## Logs
