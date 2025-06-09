@@ -1,5 +1,6 @@
 
 
+
 # Ressources:
 
 | Info            | Value                                                         |
@@ -151,4 +152,36 @@ Si on tape: https://localhost:4433
 
 ![image](https://github.com/user-attachments/assets/749a513c-a666-4d67-b86f-9e46c444d7ac)
 
-## Logs
+### HSTS
+HSTS pout HTTP Strict Transport Security, permet de forcer la connexion à virer au HTTPS, même si l'utilisateur veut se connecter en HTTP ! Cela sert à lutter contre les attaques Man On The Middle !
+
+Pour l'appliquer, rien de plus simple, il suffit d'ajouter ceci en valeur de la balise server {} d'une config NGINX (s'applique à chaque config de NGINX)...
+```nginx
+server {
+	add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+}
+```
+|Clé|Explication|
+|-|-|
+|add_header|Ajoute le HSTS dans l'en-tête d'un paquet HTTPS|
+|Strict-Transport-Security|HSTS, on précise le type d'en-tête qu'on veut employer|
+|max-age=63072000|Durée de 2 ans en secondes|
+|includeSubDomains|S'applique à tout les sous domaines !|
+|always|L'en-tête est appliquée en toute situation, même lors de redirection|
+
+### ENV
+C'est pas vraiment une méthode, mais un concept. Au lieu de stocker les logins en clair dans le code, on crée un fichier .env que n'importe quel environnement est capable de lire.
+Exemple de fichier .env:
+```c
+USERNAME = admin
+PASWORD = passworddemo
+```
+
+### Chiffrement des données
+Il est également possible de chiffrer les données, mais cela se fait en général depuis la stack hôte !
+Exemple de technologies capable de chiffrer:
+- cryptsetup (LUKS)
+
+Nous n'allons pas faire de manipulation par peur d'altérer / corrompre nos fichiers, mais en bref:
+1. On installe [cryptsetup](apt://cryptsetup) (``sudo apt-get install cryptsetup``)
+2. Formater le disque dur souhaité avec les données (attention risque de suppression de fichiers (``sudo cryptsetup luksFormat /dev/sd[x]``)
