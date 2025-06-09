@@ -7,6 +7,7 @@
 - [Sécurisation](https://github.com/SaigoNoo/Admin-II/wiki/TP4:-Sécuriser-Bind9)
 ## Web
 - [TP5](https://github.com/SaigoNoo/Admin-II/wiki/TP5:-Web-avec-NGINX)
+- [TP6](https://github.com/SaigoNoo/Admin-II/wiki/TP6:-Sécurité-Web-avec-NGINX)
 ## Cloud
 - [..](#)
 ## Mail
