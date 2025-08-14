@@ -266,3 +266,4 @@ docker-compose up -d
 > tourne sur le port 533:
 
 <img width="1202" height="81" alt="image" src="https://github.com/user-attachments/assets/94205684-b386-42da-9972-709fdbb67a26" />
+<img width="568" height="274" alt="image" src="https://github.com/user-attachments/assets/d605c4b9-efb9-4cad-9fa9-5df9c2e3397f" />
