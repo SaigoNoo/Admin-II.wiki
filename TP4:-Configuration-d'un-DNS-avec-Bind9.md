@@ -6,6 +6,7 @@
 | Accès           | [SSH](ssh://debian@ephec.doussis.be)                          |
 
 # Description
+<img width="953" height="125" alt="image" src="https://github.com/user-attachments/assets/bde27976-1c7e-4e2d-855a-798528551f55" />
 
 Bind9 est un service qui permet, une fois écouté par une machine, de fournir des addresses IP sur base d'un nom de
 domaine. C'est à dire, que vous pouvez vous inventer n'importe quel DNS, toutes personnes étant connectés à votre DNS,
