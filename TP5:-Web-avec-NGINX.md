@@ -18,32 +18,54 @@ Oui, il suffit de faire une bonne config, un pointage correct sur le dossier ou 
 # Dans le VPS
 
 ## Lancement initial
-On pourrait commencer par créer un fichier de config, mais ici ca ne sera pas nécessaire, car la config par défaut de NGINX propose déjà l'accès à index.html, mais voila quand même la syntaxe:
-```conf
-events {
-}
-http {
-	server {
-	    listen          80;
-	    server_name     localhost;
-	    index           index.html;
-	    root            /var/www/html/;
-	}
-}
+On pourrait commencer par créer un fichier de config, mais ici ca ne sera pas nécessaire, car la config par défaut de NGINX propose déjà l'accès à index.html, mais voila tout de meme ma config:
+```nginx
+server {
+    listen 80;
+    server_name www.m1-10.doussis.be;
 
+    root /var/www/html;
+    index index.php index.html;
+
+    location / {
+        try_files $uri $uri/ /index.php?$args;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_pass php:9000;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+}
 ```
 On peut commencer par créer notre docker-compose.yaml:
 ```yaml
-version: "3"
+version: '3.9'
 
 services:
-  web:
+  nginx:
     image: nginx:latest
     container_name: nginxdocker
     ports:
       - "8080:80"
     volumes:
-      - ./index.html:/usr/share/nginx/html/index.html:ro
+      - ./www:/var/www/html
+      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+
+  php:
+    image: php:8.3-fpm
+    container_name: php
+    volumes:
+      - ./www:/var/www/html
+    command: >
+      sh -c "docker-php-ext-install mysqli && php-fpm"
+
+networks:
+  webnet:
+    driver: bridge
 ```
 Ainsi que crée un bête fichier index.html:
 ```html
@@ -54,12 +76,9 @@ Ainsi que crée un bête fichier index.html:
 </html>
 ```
 On fait notre: ``docker-compose up -d`` et le service tourne !
-## Tester Bind9
-> Pour tester l'accès au site, on va utiliser lynx (``sudo apt-get install lynx``)
-```bash
-lynx localhost:8080
-``` 
-![](https://i.imgur.com/DFxz8D1.png)
+## Tester NGINX
+Pour tester l'accès, vous pouvez cliquer [ici](http://www.m1-10.doussis.be:8080/index.html) !
+<img height="219" alt="image" src="https://github.com/user-attachments/assets/f89f22a3-3b79-4d76-95c9-5e262fff06f0" />
 
 ### VirtualHosting
 Le VirtualHosting est un concept dans Apache et NGINX qui permet au sein d'un même moteur web, d'avoir plusieurs instances d'Apache, qui tourne sur la même machine et sur le même port d'écoute si on le souhaite !
