@@ -49,3 +49,6 @@ Voici un bref et rapide brief de ce que Bind9 propose:
 | `notify`                      | Active les notifications de changements aux esclaves                        | `notify yes;`                                                       |
 | `max-journal-size`            | Taille max du journal pour les mises à jour dynamiques                      | `max-journal-size 1m;`                                              |
 | `check-names`                 | Contrôle la syntaxe des noms (warn, fail, ignore)                           | `check-names master warn;`                                          |
+
+###
+<img width="2513" height="139" alt="image" src="https://github.com/user-attachments/assets/d558e448-4df9-4173-a840-5c30c4188c32" />
