@@ -51,4 +51,4 @@ Voici un bref et rapide brief de ce que Bind9 propose:
 | `check-names`                 | Contrôle la syntaxe des noms (warn, fail, ignore)                           | `check-names master warn;`                                          |
 
 ###
-<img height="139" alt="image" src="https://github.com/user-attachments/assets/d558e448-4df9-4173-a840-5c30c4188c32" />
+<img alt="image" src="https://github.com/user-attachments/assets/d558e448-4df9-4173-a840-5c30c4188c32" />
