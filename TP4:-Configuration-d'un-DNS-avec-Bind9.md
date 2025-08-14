@@ -6,7 +6,6 @@
 | Accès           | [SSH](ssh://debian@ephec.doussis.be)                          |
 
 # Description
-<img width="953" height="125" alt="image" src="https://github.com/user-attachments/assets/bde27976-1c7e-4e2d-855a-798528551f55" />
 
 Bind9 est un service qui permet, une fois écouté par une machine, de fournir des addresses IP sur base d'un nom de
 domaine. C'est à dire, que vous pouvez vous inventer n'importe quel DNS, toutes personnes étant connectés à votre DNS,
@@ -76,7 +75,8 @@ sudo systemctl stop systemd-resolved.service
 sudo systemctl disable systemd-resolved.service
 ```
 
-> ❗ Si vous désactivez systemd-resolved.service, votre machine ne saura plus résoudre les DNS le temps de configurer le votre DNS sous Docker, attribuez un autre port que le 53 dans docker. ❗
+> ❗ Si vous désactivez systemd-resolved.service, votre machine ne saura plus résoudre les DNS le temps de configurer le
+> votre DNS sous Docker, attribuez un autre port que le 53 dans docker. ❗
 
 ## Tester Bind9
 
@@ -153,6 +153,20 @@ zone "<zone>.<domaine>.<topld>." {
   };
 };
 ```
+
+#### Erreur avec les DNS EPHEC
+
+<img width="953" height="125" alt="image" src="https://github.com/user-attachments/assets/bde27976-1c7e-4e2d-855a-798528551f55" />
+
+> Malheureusement, on ne pourra pas utiliser les noms de domaine de l'EPHEC, en effet, en date du 14 août, notre groupe
+> étant 2TM1-10, le domaine m1-20.ephec-ti.be ne réponds pas, et n'ayant pas d'accès au domaine en tant qu'admin, nous
+> devrons créer nos domaines.
+
+| Nom de domaine   | IP / Valeur    | Type |
+|------------------|----------------|------|
+| ns1.doussis.be   | 54.36.181.57   | A    |
+| m1-10.doussis.be | ns1.doussis.be | NS   |
+
 | Clés                  | Arguments                                                      | Explications                                                                                               |
 |-----------------------|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
 | options               | ~~None~~                                                       | Utilisé pour contenir des arguments                                                                        |
@@ -166,14 +180,20 @@ zone "<zone>.<domaine>.<topld>." {
 | allow-transfer        | ``none``                                                       | Ici on interdit la copie de la config vers d'autres serveurs                                               |
 
 ### Modèle selon consignes
+
 #### 1.2.2. Configuration du mode autoritaire
->La résolution de noms n’est pas le mode souhaité pour notre container, puisque nous voulons un serveur de noms pour notre zone. Notre serveur DNS doit plutôt être configuré avec les fonctionnalités suivantes :
+
+> La résolution de noms n’est pas le mode souhaité pour notre container, puisque nous voulons un serveur de noms pour
+> notre zone. Notre serveur DNS doit plutôt être configuré avec les fonctionnalités suivantes :
+
 - Interdiction de la récursion et de la mise en cache
 - Requêtes acceptées depuis tout l’Internet (nous souhaitons définir une zone publique)
 - Définition du serveur en tant que maître de la zone, en lui indiquant le fichier de zone à utiliser.
-- Nous n’avons actuellement qu’un seul serveur autoritaire (serveur primaire). Il faut donc désactiver le transfert de zone puisqu’il n’y a pas de serveur secondaire.
+- Nous n’avons actuellement qu’un seul serveur autoritaire (serveur primaire). Il faut donc désactiver le transfert de
+  zone puisqu’il n’y a pas de serveur secondaire.
 
 #### tp4.conf
+
 ````bash
 options {
   directory "/var/cache/bind";
@@ -183,30 +203,33 @@ options {
   recursion no;
 };
 
-zone "ephec-dns.be." {
+zone "m1-10.doussis.be" {
   type master;
-  file "/etc/bind/zones/ns1.ephec-dns.be.zone";
+  file "/etc/bind/zones/ephec-ti.zone";
   allow-transfer { none; };
 };
 ````
+
 #### tp4.zone
+
 ````bind9
 $TTL 86400
-@   IN  SOA ns1.ephec-dns.be. admin.ephec-dns.be. (
-            2025052801 ; Serial
+@   IN  SOA ns1.m1-10.doussis.be. admin.m1-10.doussis.be. (
+            2025061001 ; Serial
             3600       ; Refresh
             1800       ; Retry
             1209600    ; Expire
             86400 )    ; Minimum TTL
 
-    IN  NS  ns1.ephec-dns.be.
+    IN  NS  ns1.m1-10.ephec-ti.be.
+    IN  A   54.36.181.57
 
-@       IN      A               10.11.12.13
-ns1     IN      A               10.11.12.13
-www     IN      CNAME           @
-mail    IN      MX      10      @
+ns1 IN  A   54.36.181.57
+www IN  CNAME   @
 ````
+
 #### docker-compose.yaml
+
 ```yaml
 version: "3"
 
@@ -215,28 +238,31 @@ services:
     image: internetsystemsconsortium/bind9:9.18
     container_name: dnsdocker
     ports:
-      - "533:53/udp"
-      - "533:53/tcp"
+      - "53:53/udp"
+      - "53:53/tcp"
     volumes:
-      - ./tp4.zone:/etc/bind/zones/ns1.ephec-dns.be.zone
+      - ./tp4.zone:/etc/bind/zones/ephec-ti.zone
       - ./tp4.conf:/etc/bind/named.conf
+
+networks:
+  webnet:
+    driver: bridge
 ```
-> Remarque: Vous aurez remarqué que j'ai mappé le port 533, sinon docker rentre en conflit avec le vrai port 53, qui est nécessaire pour la résolution des noms de domaines niveau stack OS ! 
+
+> Remarque: Vous aurez remarqué que j'ai mappé le port 533, sinon docker rentre en conflit avec le vrai port 53, qui est
+> nécessaire pour la résolution des noms de domaines niveau stack OS !
 
 Vous pouvez dès lors lancer la commande suivante
+
 ```bash
 docker-compose up -d
 ```
+
 > N'hésitez pas a faire un ``docker container ls`` et un ``docker stop dnsdocker``
 
 ### Tester la zone:
-> Au sein de la stack OS, vous avez un utilitaire dig, on va l'utiliser pour résoudre un DNS en appelant le resolver qui tourne sur le port 533:
 
-```bash
-dig @localhost -p 533 ns1.ephec-dns.be +noall +answer 
-ns1.ephec-dns.be.       86400   IN      A       10.11.12.13 
-dig @localhost -p 533 ephec-dns.be +noall +answer 
-ephec-dns.be.           86400   IN      A       10.11.12.13 
-```
+> Au sein de la stack OS, vous avez un utilitaire dig, on va l'utiliser pour résoudre un DNS en appelant le resolver qui
+> tourne sur le port 533:
 
-<iframe src="https://google.be"></iframe>
+<img width="1202" height="81" alt="image" src="https://github.com/user-attachments/assets/94205684-b386-42da-9972-709fdbb67a26" />
