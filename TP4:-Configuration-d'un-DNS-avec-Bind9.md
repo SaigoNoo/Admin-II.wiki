@@ -156,7 +156,7 @@ zone "<zone>.<domaine>.<topld>." {
 
 #### Erreur avec les DNS EPHEC
 
-<img width="953" height="125" alt="image" src="https://github.com/user-attachments/assets/bde27976-1c7e-4e2d-855a-798528551f55" />
+<img height="125" alt="image" src="https://github.com/user-attachments/assets/bde27976-1c7e-4e2d-855a-798528551f55" />
 
 > Malheureusement, on ne pourra pas utiliser les noms de domaine de l'EPHEC, en effet, en date du 14 août, notre groupe
 > étant 2TM1-10, le domaine m1-20.ephec-ti.be ne réponds pas, et n'ayant pas d'accès au domaine en tant qu'admin, nous
@@ -265,5 +265,5 @@ docker-compose up -d
 > Au sein de la stack OS, vous avez un utilitaire dig, on va l'utiliser pour résoudre un DNS en appelant le resolver qui
 > tourne sur le port 533:
 
-<img width="1202" height="81" alt="image" src="https://github.com/user-attachments/assets/94205684-b386-42da-9972-709fdbb67a26" />
-<img width="568" height="274" alt="image" src="https://github.com/user-attachments/assets/d605c4b9-efb9-4cad-9fa9-5df9c2e3397f" />
+<img height="81" alt="image" src="https://github.com/user-attachments/assets/94205684-b386-42da-9972-709fdbb67a26" />
+<img height="274" alt="image" src="https://github.com/user-attachments/assets/d605c4b9-efb9-4cad-9fa9-5df9c2e3397f" />
