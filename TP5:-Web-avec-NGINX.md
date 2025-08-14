@@ -1,6 +1,5 @@
 
 # Ressources:
-<img width="477" height="412" alt="image" src="https://github.com/user-attachments/assets/a7b730be-2659-4b5a-88bd-3617ee64ab20" />
 
 | Info            | Value                                                         |
 |-----------------|---------------------------------------------------------------|
@@ -210,7 +209,11 @@ $connect->close();
 </html>
 ```
 
-### Étape 4: Créer le fichier default.config
+### Étape 4: La config du début
+Cette dernière nous permet de charger par défaut le index.php si rien n'est spécifié.
+Vous pouvez alors venir [ici](http://www.m1-10.doussis.be:8080) !
+<img height="412" alt="image" src="https://github.com/user-attachments/assets/a7b730be-2659-4b5a-88bd-3617ee64ab20" />
+
 ```nginx
 server {
     listen 80;
