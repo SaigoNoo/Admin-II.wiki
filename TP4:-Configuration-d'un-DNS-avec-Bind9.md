@@ -159,7 +159,7 @@ zone "<zone>.<domaine>.<topld>." {
 <img height="125" alt="image" src="https://github.com/user-attachments/assets/bde27976-1c7e-4e2d-855a-798528551f55" />
 
 > Malheureusement, on ne pourra pas utiliser les noms de domaine de l'EPHEC, en effet, en date du 14 août, notre groupe
-> étant 2TM1-10, le domaine m1-20.ephec-ti.be ne réponds pas, et n'ayant pas d'accès au domaine en tant qu'admin, nous
+> étant 2TM1-10, le domaine m1-10.ephec-ti.be ne réponds pas, et n'ayant pas d'accès au domaine en tant qu'admin, nous
 > devrons créer nos domaines.
 
 | Nom de domaine   | IP / Valeur    | Type |
