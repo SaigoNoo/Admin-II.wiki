@@ -1,6 +1,5 @@
 
 
-<img width="859" height="784" alt="image" src="https://github.com/user-attachments/assets/4f75bf6a-e185-4ef6-b4ce-350dd75f2d7e" />
 
 # Ressources:
 
@@ -9,10 +8,8 @@
 | Lien vers le TP | [EPHEC-LLN](https://epheclln.github.io/admin-II/tps/TP6.html) |
 | Accès           | [SSH](ssh://debian@ephec.doussis.be)                          |
 | Sécurisation base | [Lien vers le TP3](https://github.com/SaigoNoo/Admin-II/wiki/TP3:-Sécurisation-du-VPS)
-<img width="1349" height="359" alt="image" src="https://github.com/user-attachments/assets/409c0ff7-095a-4235-ba88-8c53bf07558e" />
 
 # Description
-<img width="1175" height="346" alt="image" src="https://github.com/user-attachments/assets/63663855-959a-469c-a9f4-4a643560ce25" />
 
 Maintenant que nous avons déployé notre serveur NGINX, il faut prêter attention à l'aspect sécurité !
 Il y a plusieurs technologies que l'on peut mettre en place, certaines ont déjà été déployées dans le TP3.
@@ -31,56 +28,54 @@ Comme dit dans le TP3, on utilisera MariaDB sur la stack hôte. La raison ? Je t
 HTTPs est la combinaison de HTTP et Secured. Il permet à l'aide certificats SSL d'authentifier une connexion, la chiffrer et offre un niveau supérieur de sécurité dans une infrastructures réseau ! NGINX supporte le HTTPS !
 En temps normal, on doit utiliser une autorité de certification: Let's Encrypt. Ils ont développé un utilitaire appelé: **Certbot**, qui nous permet de déployer et intégrer facilement un certificat SSL, mais comme ici, nos DNS sont locaux et non déployés sur Internet, on pourra pas en obtenir. Nous allons donc utiliser OpenSSL pour configurer des certificats auto-signés !
 
-Script pour générer le certificat SSL !
+### Générer le certificat SSL !
+Nous allons dans un premier temps générer des certificats reconnus par une autorité: Let's Encrypt.
+Installons d'abord nos pré-requis:
+
 ```bash
-#!/bin/sh
-
-CERT_PATH="/etc/nginx/certs/selfsigned.crt"
-KEY_PATH="/etc/nginx/certs/selfsigned.key"
-DOMAIN=${1:-localhost}  # si pas d'argument, fallback sur localhost
-
-if [ ! -f "$CERT_PATH" ] || [ ! -f "$KEY_PATH" ]; then
-  echo "🔐 Génération du certificat SSL auto-signé pour $DOMAIN..."
-  openssl req -x509 -nodes -days 365 \
-    -newkey rsa:2048 \
-    -keyout "$KEY_PATH" \
-    -out "$CERT_PATH" \
-    -subj "/CN=$DOMAIN"
-else
-  echo "✅ Certificats déjà présents, rien à faire."
-fi
-
-# Lance nginx ensuite
-nginx -g "daemon off;"
+sudo apt-get install certbot -y
 ```
 
-Le fichier default.conf
+Ensuite, lancez cette commande (en vérifiant quel domaine est voulu):
+```bash
+sudo certbot --webroot certonly -d www.m1-10.doussis.be
+```
+<img alt="image" src="https://github.com/user-attachments/assets/409c0ff7-095a-4235-ba88-8c53bf07558e" />
+
+Créez via un autre onglet SSH dans www: ``.well-known/acme-challenge/vLFlaQLeKYsWI2C5FhGv0QyK6b5_AP6S8uuFpIxNcn4``
+
+Et insérez y via nano:
+``vLFlaQLeKYsWI2C5FhGv0QyK6b5_AP6S8uuFpIxNcn4.uNtQZeUFCv5m5OWwvzukK1kemn9skezRBf0KHsxN1uc``
+
+Dans ce même onglet SSH, allez dans votre config, et utilisez juste le HTTP, soit cette config dans ``nginx/default.conf``:
 ```nginx
 server {
     listen 80;
-    server_name localhost;
-    return 301 https://$host:4433$request_uri;
+    server_name www.m1-10.doussis.be;
+
+    # Redirection vers HTTPS
+    # return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name localhost;
-
-    ssl_certificate /etc/nginx/certs/selfsigned.crt;
-    ssl_certificate_key /etc/nginx/certs/selfsigned.key;
+    server_name www.m1-10.doussis.be;
 
     root /var/www/html;
     index index.php index.html;
 
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+
     location / {
-        try_files $uri $uri/ =404;
+        try_files $uri $uri/ /index.php?$args;
     }
 
     location ~ \.php$ {
         include fastcgi_params;
         fastcgi_pass php:9000;
         fastcgi_index index.php;
-        fastcgi_param SCRIPT_FILENAME /var/www/html$fastcgi_script_name;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
     }
 }
 ```
@@ -98,11 +93,11 @@ services:
     volumes:
       - ./www:/var/www/html
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./nginx/certs:/etc/nginx/certs
-      - ./scripts/generate-cert.sh:/docker-entrypoint.d/generate-cert.sh
+      - /etc/letsencrypt/archive/www.m1-10.doussis.be/fullchain1.pem:/etc/nginx/certs/fullchain.pem:ro
+      - /etc/letsencrypt/archive/www.m1-10.doussis.be/privkey1.pem:/etc/nginx/certs/privkey.pem:ro
+
     depends_on:
       - php
-    entrypoint: /docker-entrypoint.d/generate-cert.sh
 
   php:
     image: php:8.3-fpm
@@ -116,44 +111,19 @@ networks:
   default:
     driver: bridge
 ```
-Et il reste plus qu'à exécuter ceci:
-```bash
-chmod +x scripts/generate-cert.sh
-docker compose up --build
-```
-Normalement on aura ceci:
-```bash
-debian@vps-69a439fb:~/tp/tp6$ docker compose up --build 
-WARN[0000] /home/debian/tp/tp6/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion 
-[+] Running 3/3  
-  ✔ Network tp6_default Created  0.1s 
-  ✔ Container php Created  0.1s 
-  ✔ Container nginxdocker Created  0.0s 
-Attaching to nginxdocker, php 
-nginxdocker  | 🔐 Génération du certificat SSL auto-signé pour localhost... 
-nginxdocker  | ..+.......+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*......+...............+...+...+...+.+..............+.+...+...+...+...............+......+...+......+..+..........+........+.+...+...+..+.+......+......+.....+....+++++++++++++++
-++++++++++++++++++++++++++++++++++++++++++++++++++*.....+..+....+........+.......+.....+......+.......+..+...+..........+......+......+...+...+........+.........+......+.......+..+.+.....+......................+...+...........+..........+..............+.+......+......
-...+...+......+..............+.+..+....+...+...+..+...+...+......+.+.....+............+.+......+...+.....+......................+......+..+...............+......+.+.....+.+.....+....+......+.....+.......+...+..+.+..............+......+....+......+.........+..+...+....
-...+.........+..+..........+.....+...+....+..+.+............+..+.............+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ 
-nginxdocker  | ..+.........+......+....+.....+.............+..+.+.....+....+...+.....+...+...+..........+..+...+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*...+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*.......+............+.
-........+................+...+...........+....+............+...+......+.....+.+......+..+.+.....+.+.....+....+...........+......+.........+..........+......+.....+.............+...........+......+...+....+........+....+......+..+......+.......+...............+........
-+.+......+.....+...+.......+...+.........+.....+.+..+...+.........+......+....+..+...+.......+........+.............+.....+...+.+.........+..+.......+......+..+....+...+..+...+.............+..+.+...........+..........+.....+.+..............+.+........+......+.+.......
-.+....+...+...+...............+..+....+...............+.....+...+......+.+.........+..+...+.+...+..+.........+....+...........+....+.....+............+....+.........+...+..+......+....+..+....+.....+......+...+...+...+.+......+..+.......+...+......+..+...............+
-....+.....+...+...+.......+.....+................+......+...........+.......+........+...+.+.........+.....+..........+...............+..+....+...............+...+..+.+.........+........+..........+...........+......+.+.....+...+.......+..+...+.......+++++++++++++++++
-++++++++++++++++++++++++++++++++++++++++++++++++ 
-nginxdocker  | ----- 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: using the "epoll" event method 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: nginx/1.27.5 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: built by gcc 12.2.0 (Debian 12.2.0-14) 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: OS: Linux 6.1.0-35-cloud-amd64 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: getrlimit(RLIMIT_NOFILE): 1048576:1048576 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: start worker processes 
-nginxdocker  | 2025/06/09 21:03:42 [notice] 8#8: start worker process 9 
-php          | Configuring for:
-```
-Si on tape: https://localhost:4433
+Et enfin tapez: ``sudo docker-compose up -d``
 
-![image](https://github.com/user-attachments/assets/749a513c-a666-4d67-b86f-9e46c444d7ac)
+Retournez à nouveau sur le premier onglet SSH et tapez Enter pour lancer la vérification !
+
+<img alt="image" src="https://github.com/user-attachments/assets/63663855-959a-469c-a9f4-4a643560ce25" />
+
+Il ne reste plus qu'a relancer ``sudo docker-compose up -d`` après avoir enlevé le ``#`` de cette ligne:
+```bash
+# return 301 https://$host$request_uri;
+```
+Cela forcera NGINX a recharger avec les certificats maintenant existants et rediriger la connexion vers du HTTPS !
+
+<img alt="image" src="https://github.com/user-attachments/assets/4f75bf6a-e185-4ef6-b4ce-350dd75f2d7e" />
 
 ### HSTS
 HSTS pout HTTP Strict Transport Security, permet de forcer la connexion à virer au HTTPS, même si l'utilisateur veut se connecter en HTTP ! Cela sert à lutter contre les attaques Man On The Middle !
