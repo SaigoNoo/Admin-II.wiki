@@ -8,6 +8,7 @@
 | Lien vers le TP | [EPHEC-LLN](https://epheclln.github.io/admin-II/tps/TP6.html) |
 | Accès           | [SSH](ssh://debian@ephec.doussis.be)                          |
 | Sécurisation base | [Lien vers le TP3](https://github.com/SaigoNoo/Admin-II/wiki/TP3:-Sécurisation-du-VPS)
+<img width="1349" height="359" alt="image" src="https://github.com/user-attachments/assets/409c0ff7-095a-4235-ba88-8c53bf07558e" />
 
 # Description
 
