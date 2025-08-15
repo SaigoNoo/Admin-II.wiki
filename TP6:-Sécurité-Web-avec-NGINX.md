@@ -11,6 +11,7 @@
 <img width="1349" height="359" alt="image" src="https://github.com/user-attachments/assets/409c0ff7-095a-4235-ba88-8c53bf07558e" />
 
 # Description
+<img width="1175" height="346" alt="image" src="https://github.com/user-attachments/assets/63663855-959a-469c-a9f4-4a643560ce25" />
 
 Maintenant que nous avons déployé notre serveur NGINX, il faut prêter attention à l'aspect sécurité !
 Il y a plusieurs technologies que l'on peut mettre en place, certaines ont déjà été déployées dans le TP3.
