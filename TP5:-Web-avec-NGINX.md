@@ -213,8 +213,6 @@ $connect->close();
 Cette dernière nous permet de charger par défaut le index.php si rien n'est spécifié.
 Vous pouvez alors venir [ici](http://www.m1-10.doussis.be:8080) !
 
-<img height="412" alt="image" src="https://github.com/user-attachments/assets/a7b730be-2659-4b5a-88bd-3617ee64ab20" />
-
 ```nginx
 server {
     listen 80;
@@ -281,5 +279,4 @@ FLUSH PRIVILEGES;
 ```
 
 ### Étape 7: Tester
-> Dans Webmin, on a un utilitaire "Tunnel HTTP", qui nous permet de faire des requêtes internes sur un navigateur.
-![image](https://github.com/user-attachments/assets/612e86fa-171d-42cb-adc4-a768b7563a42)
+<img height="412" alt="image" src="https://github.com/user-attachments/assets/a7b730be-2659-4b5a-88bd-3617ee64ab20" />
