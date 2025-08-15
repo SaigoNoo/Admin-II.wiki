@@ -1,4 +1,4 @@
-![](https://ephecerasmusin.azurewebsites.net/gfx/LOGO_EPHEC.png)
+![](https://github.com/user-attachments/assets/008d2361-17f3-43c0-9224-fcf14d9516fb)
 ## Informations
 - [Accueil](https://github.com/SaigoNoo/Admin-II/wiki)
 - [Infos](https://github.com/SaigoNoo/Admin-II/wiki/00-‐-Informations-sur-le-serveur-et-ressources)
