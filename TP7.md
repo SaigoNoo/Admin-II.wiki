@@ -204,3 +204,43 @@ Par défaut Docker Mailserver gère les utilisateurs dans des fichiers de config
 
 ###Quel format de mailbox est utilisé ?
 Le format typique est Maildir, c’est-à-dire un dossier par boîte aux lettres avec des fichiers par mail.
+
+
+
+# 2. Sécurisation du service mail
+
+Nous allons travailler la sécurisation du service mail selon deux axes :
+
+-   le chiffrement
+-   la lutte contre le spam via l’authentification du domaine et l’utilisation de filtre anti-spam
+
+## 2.1. Analyse du chiffrement TLS
+
+Après avoir démarré une capture Wireshark sur un poste client avant d’envoyer un message depuis un compte de votre domaine, puis de le recevoir, on constate:
+
+-   Pour l’envoi, quel est le numéro de port utilisé? S’agit-il de TLS implicite ou explicite (voir STARTTLS) ? 
+Port 587, TLS explicite.
+-   Même question pour la réception.
+Port 993, TLS implicite.
+
+## 2.2. Authentification du domaine 
+
+### 2.2.1. L’alignement des records MX-PTR-A
+
+TBW
+
+### 2.2.2. SPF
+
+TBW
+
+### 2.2.3. DKIM
+
+TBW
+
+### 2.2.4. DMARC
+
+TBW
+
+## 2.3. Filtrage du spam
+
+TBW
