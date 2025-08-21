@@ -199,10 +199,10 @@ Après configuration sur le logiciel Thunderbird, il est désormais possible d'e
 <img width="442" height="290" alt="Capture d’écran 2025-08-21 à 18 11 55" src="https://github.com/user-attachments/assets/33bd03c2-1d11-49db-8737-6be7545f39cd" />
 <img width="367" height="370" alt="Capture d’écran 2025-08-21 à 18 12 21" src="https://github.com/user-attachments/assets/5f766223-2623-4b5d-95d7-f9edfc399907" />
 
-###Comment sont gérés les utilisateurs ?
+-Comment sont gérés les utilisateurs ?
 Par défaut Docker Mailserver gère les utilisateurs dans des fichiers de configuration dans le dossier /tmp/docker-mailserver (volume config monté sur hôte). Pas d’utilisateurs Unix classiques ni DB, mais gestion via fichiers (postfix-users.cf, etc).
 
-###Quel format de mailbox est utilisé ?
+-Quel format de mailbox est utilisé ?
 Le format typique est Maildir, c’est-à-dire un dossier par boîte aux lettres avec des fichiers par mail.
 
 
