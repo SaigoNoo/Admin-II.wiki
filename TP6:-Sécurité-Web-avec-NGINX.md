@@ -26,7 +26,7 @@ Comme dit dans le TP3, on utilisera MariaDB sur la stack hôte. La raison ? Je t
 
 ### HTTPS
 HTTPs est la combinaison de HTTP et Secured. Il permet à l'aide certificats SSL d'authentifier une connexion, la chiffrer et offre un niveau supérieur de sécurité dans une infrastructures réseau ! NGINX supporte le HTTPS !
-En temps normal, on doit utiliser une autorité de certification: Let's Encrypt. Ils ont développé un utilitaire appelé: **Certbot**, qui nous permet de déployer et intégrer facilement un certificat SSL, mais comme ici, nos DNS sont locaux et non déployés sur Internet, on pourra pas en obtenir. Nous allons donc utiliser OpenSSL pour configurer des certificats auto-signés !
+En temps normal, on doit utiliser une autorité de certification: Let's Encrypt. Ils ont développé un utilitaire appelé: **Certbot**, qui nous permet de déployer et intégrer facilement un certificat SSL.
 
 ### Générer le certificat SSL !
 Nous allons dans un premier temps générer des certificats reconnus par une autorité: Let's Encrypt.
