@@ -1,5 +1,15 @@
+# Ressources:
+
+| Info            | Value                                                         |
+|-----------------|---------------------------------------------------------------|
+| Lien vers le TP | [EPHEC-LLN-TP7](https://epheclln.github.io/admin-II/tps/TP7.html) |
+| Accès           | [SSH](ssh://debian@ephec.doussis.be)                          |
 # Description
 Dans ce TP, nous allons créer un serveur Mail (SMTP & IMAP) via Postfix et Dovecot.
+# 1. Mise en place du service mail
+
+## 1.1 Configuration au niveau du DNS
+
 Pour la réalisation de ce TP, nous avons apporté quelques modifications dans la zone du TP4.
 
 ```
@@ -19,3 +29,178 @@ mail    IN  A   54.36.181.57
 www     IN  CNAME   @
 @       IN  MX 10 mail.m1-10.doussis.be.
 ```
+
+## 1.2. Récupération des fichiers du serveur mail
+
+Fichier compose.yaml après modification:
+
+```yaml
+services:
+
+mailserver:
+
+image: ghcr.io/docker-mailserver/docker-mailserver:latest
+
+container_name: mailserver
+
+_# Provide the FQDN of your mail server here (Your DNS MX record should point to this value)_
+
+hostname: mail.m1-10.doussis.be
+
+env_file: mailserver.env
+
+_# More information about the mail-server ports:_
+
+_# https://docker-mailserver.github.io/docker-mailserver/latest/config/security/understanding-the_>
+
+ports:
+
+**-** "25:25"  _# SMTP  (explicit TLS => STARTTLS, Authentication is DISABLED => use port 465/587_>
+
+**-** "143:143"  _# IMAP4 (explicit TLS => STARTTLS)_
+
+**-** "465:465"  _# ESMTP (implicit TLS)_
+
+**-** "587:587"  _# ESMTP (explicit TLS => STARTTLS)_
+
+**-** "993:993"  _# IMAP4 (implicit TLS)_
+
+volumes:
+
+**-** ./docker-data/dms/mail-data/:/var/mail/
+
+**-** ./docker-data/dms/mail-state/:/var/mail-state/
+
+**-** ./docker-data/dms/mail-logs/:/var/log/mail/
+
+**-** ./docker-data/dms/config/:/tmp/docker-mailserver/
+
+**-** /etc/localtime:/etc/localtime:ro
+
+restart: always
+
+stop_grace_period: 1m
+
+_# Uncomment if using `ENABLE_FAIL2BAN=1`:_
+
+_# cap_add:_
+
+_# - NET_ADMIN_
+
+healthcheck:
+
+test: "ss --listening --ipv4 --tcp | grep --silent ':smtp' || exit 1"
+
+timeout: 3s
+
+retries: 0
+```
+
+Ligne SSL_TYPE du  fichier mailserver.env après modification:
+```
+SSL_TYPE=letsencrypt
+```
+
+## 1.3.  Certificats TLS
+
+Voici la commande utilisée, ainsi que la réponse correspondante:
+
+```bash
+admin2@vps-69a439fb  **~/fichiers_tp/tp7**
+
+**%** sudo docker run --rm -it \
+
+-v "/etc/letsencrypt:/etc/letsencrypt" \
+
+certbot/certbot certonly --manual -d mail.m1-10.doussis.be
+
+  
+
+[sudo] password for admin2:
+
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+
+Requesting a certificate for mail.m1-10.doussis.be
+
+  
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+Create a file containing just this data:
+
+  
+
+NBQk495Be_z6iNO1rZ7pI4YTF979D4OKKIn9Nw0E7M0.uNtQZeUFCv5m5OWwvzukK1kemn9skezRBf0KHsxN1uc
+
+  
+
+And make it available on your web server at this URL:
+
+  
+
+http://mail.m1-10.doussis.be/.well-known/acme-challenge/NBQk495Be_z6iNO1rZ7pI4YTF979D4OKKIn9Nw0E7M0
+
+  
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+Press Enter to Continue
+
+  
+
+Successfully received certificate.
+
+Certificate is saved at: /etc/letsencrypt/live/mail.m1-10.doussis.be/fullchain.pem
+
+Key is saved at: /etc/letsencrypt/live/mail.m1-10.doussis.be/privkey.pem
+
+This certificate expires on 2025-11-19.
+
+These files will be updated when the certificate renews.
+
+  
+
+**NEXT STEPS:**
+
+- This certificate will not be renewed automatically. Autorenewal of --manual certificates requires the use of an authentication hook script (--manual-auth-hook) but one was not provided. To renew this certificate, repeat this same certbot command before the certificate's expiry date.
+
+  
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+If you like Certbot, please consider supporting our work by:
+
+* Donating to ISRG / Let's Encrypt: https://letsencrypt.org/donate
+
+* Donating to EFF:  https://eff.org/donate-le
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+```
+
+## 1.4. Démarrage et test du serveur
+
+Après avoir démarré le serveur avec la commande:
+```bash
+docker compose up -d
+```
+on crée une adresse mail: admin2@m1-10.doussis.be
+avec la commande:
+```bash
+docker exec -ti 57da74c2be00 setup email add admin2@m1-10.doussis.be
+```
+
+On crée également un alias pour l'adresse postmaster via la commande:
+```bash
+docker exec -ti 57da74c2be00 setup alias add postmaster@m1-10.doussis.be admin2@m1-10.doussis.be
+```
+
+Après configuration sur le logiciel Thunderbird, il est désormais possible d'envoyer et de recevoir des e-mails, comme illustré ci-dessous:
+
+<img width="442" height="290" alt="Capture d’écran 2025-08-21 à 18 11 55" src="https://github.com/user-attachments/assets/33bd03c2-1d11-49db-8737-6be7545f39cd" />
+<img width="367" height="370" alt="Capture d’écran 2025-08-21 à 18 12 21" src="https://github.com/user-attachments/assets/5f766223-2623-4b5d-95d7-f9edfc399907" />
+
+###Comment sont gérés les utilisateurs ?
+Par défaut Docker Mailserver gère les utilisateurs dans des fichiers de configuration dans le dossier /tmp/docker-mailserver (volume config monté sur hôte). Pas d’utilisateurs Unix classiques ni DB, mais gestion via fichiers (postfix-users.cf, etc).
+
+###Quel format de mailbox est utilisé ?
+Le format typique est Maildir, c’est-à-dire un dossier par boîte aux lettres avec des fichiers par mail.
