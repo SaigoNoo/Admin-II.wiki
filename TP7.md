@@ -235,7 +235,20 @@ TBW
 
 ### 2.2.3. DKIM
 
-TBW
+Après l'exécution de cette commande:
+```bash
+cmd
+```
+
+le contenu du fichier mail.txt est le suivant:
+
+```
+mail._domainkey	IN	TXT	( "v=DKIM1; h=sha256; k=rsa; "
+	  "p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApYXDs+rZdpvDA+wDLABKMNIDOdV4cdL+2fNxcaAmxfuNvAqsnY4FVXQCErxrSYsamfvQ9t6Eevqs0jj/mZQt8B5hNJXdL1+qJxK8aa8VWAn7eTEoHZB/fqtlwfSgkltgXfM+1ePlUQtOo4TeBz9305eHa1HJr0la30kLlXll1Fu+3oV8s+y+bGgIiGwfeFl8HRPFJOCbzCqxcF"
+	  "U8MiRDHIAv7PWUIrakTPirYH7LWTuqJqfFp3bfmAK6LADvnl+leQZuRKPDhx2nTGgRvrdSdxN5BxYu//UiDYlX/8azyEPQLaq6hpiQgCTQeLZdc5irdFU/iF4znn3/M7gVNEXbrwIDAQAB" )  ; ----- DKIM key mail for m1-10.doussis.be
+```
+
+On peut ensuite placer ce Resource Record dans notre fichier de zone.
 
 ### 2.2.4. DMARC
 
