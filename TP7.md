@@ -237,7 +237,7 @@ TBW
 
 Après l'exécution de cette commande:
 ```bash
-cmd
+sudo docker exec -it 57da74c2be00 setup config dkim
 ```
 
 le contenu du fichier mail.txt est le suivant:
