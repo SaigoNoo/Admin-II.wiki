@@ -41,8 +41,6 @@ services:
     volumes:
       - www-data:/var/www/html
       - ./default.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - php
     networks:
       - webnet
     deploy:
