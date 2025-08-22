@@ -8,8 +8,6 @@
 ## Web
 - [TP5](https://github.com/SaigoNoo/Admin-II/wiki/TP5:-Web-avec-NGINX)
 - [TP6 (Sécurisation)](https://github.com/SaigoNoo/Admin-II/wiki/TP6:-Sécurité-Web-avec-NGINX)
-## Cloud
-- [..](#)
 ## Mail
 - [TP 7](https://github.com/SaigoNoo/Admin-II/wiki/TP7)
 ## Docker Management
