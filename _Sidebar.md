@@ -14,6 +14,8 @@
 - [TP 7](https://github.com/SaigoNoo/Admin-II/wiki/TP7)
 ## Docker Management
 - [TP8: Swarm & High Availibility](https://github.com/SaigoNoo/Admin-II/wiki/TP8)
+- [TP9: High Throughput on WoodyToys](#)
+- [TP10: High Scalability on WoodyToys](#)
 
 ## Sécurité
 - [Sécurisation du serveur (stack OS)](https://github.com/SaigoNoo/Admin-II/wiki/TP3:-Sécurisation-du-VPS)
