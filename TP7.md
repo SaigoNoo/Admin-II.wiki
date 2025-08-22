@@ -231,7 +231,10 @@ TBW
 
 ### 2.2.2. SPF
 
-TBW
+On ajoute dans le fichier de zone la ligne suivante:
+```
+m1.doussis.be. IN TXT "v=spf1 mx -all"
+```
 
 ### 2.2.3. DKIM
 
