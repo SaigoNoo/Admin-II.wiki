@@ -44,6 +44,7 @@ docker run -d \
 | -p                                  | Défnir le port hote:docker                                                  |
 | -v                                  | Le dossier user ~/docker-volume/dv0/ sera bind avec /etc/bind du docker dns |
 | internetsystemconsortium/bind9:9.18 | D'où provient l'image docker ! Ainsi que la version qui est la 9.18         |
+<img width="960" height="311" alt="image" src="https://github.com/user-attachments/assets/3c7efdd7-71e6-47ec-954d-cbb671cbed47" />
 
 ## Potientels problèmes:
 
