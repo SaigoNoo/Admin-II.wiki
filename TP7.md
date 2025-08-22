@@ -255,8 +255,14 @@ On peut ensuite placer ce Resource Record dans notre fichier de zone.
 
 ### 2.2.4. DMARC
 
-TBW
+Grâce à l'outil [DMARC GUIDE](https://dmarcguide.globalcyberalliance.org/dmarc), nous obtenons la ligne suivante, que nous pouvons ajouter à notre fichier de zone:
+```
+_dmarc.. IN TXT "v=DMARC1; p=none; rua=mailto:; ruf=mailto:; sp=none; ri=86400"
+```
+
+- Comment optimiser le score SpamAssassin?
+En authentifiant bien l'email (SPF, DKIM, DMARC), avec un contenu propre, équilibré et sans éléments suspects, on obtiendra un score SpamAssassin bas.
 
 ## 2.3. Filtrage du spam
 
-TBW
+Le mail suspect envoyé à notre domaine est analysé et traité comme n’importe quel spam par SpamAssassin, ce qui peut entraîner sa mise en quarantaine, son marquage, ou son rejet
