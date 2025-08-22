@@ -67,6 +67,33 @@ volumes:
 networks:
   webnet:
 ```
+> N'oubliez pas de vous connecter à Dockerhub avec ``docker login``
+
+# Swarm
+## Adapter le TP
+Nous n'aurons pas besoin de tout. 
+Créez dans **./www/index.html**:
+```html
+<html>
+        <body>
+                <h1>Coucou on dirait NGINX fonctionne !</h1>
+                <details>
+                    <summary>AH OUI !!!!</summary>
+                    C'est bien le TP8
+                </details>
+        </body>
+</html>
+```
+Puis créer localement votre image.
+```bash
+docker commit <nginx_id> <nginx_name>:<version>
+docker commit <php_id> <php_name>:<version>
+docker save -o <name.tar> <nginx_name>:<version>
+docker save -o <name.tar> <php_name>:<version>
+```
+Une fois cela fait, vous avez des images pour le TP8. Il vous suffit de copier ces images sur un autre VPS afin de le configurer avec Swarm.
+
+> Vous avez plusieurs moyen de copier vos fichiers, clé USB en faisant un ``fdisk -l``et ``mount``, soit via votre ordinateur personnel, utiliser un client SFTP (Fillezilla)...
 
 ## Initialiser Docker Swarm
 En effet pour débuter avec Swarm, vous devrez initialiser Swarm afin que ce dernier soit actif.
