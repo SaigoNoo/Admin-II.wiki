@@ -18,6 +18,7 @@
 ## Sécurité
 - [Sécurisation du serveur (stack OS)](https://github.com/SaigoNoo/Admin-II/wiki/TP3:-Sécurisation-du-VPS)
 - [TP6](https://github.com/SaigoNoo/Admin-II/wiki/TP6:-Sécurité-Web-avec-NGINX)
+- [Analyse de sécurité] (https://google.com)
 
 ## Troubleshooting
 - [Rapport de troubleshooting](https://github.com/SaigoNoo/Admin-II/wiki/Troubleshooting)
