@@ -12,8 +12,8 @@ Tout sera expliqué de manière **claire et détaillée**, avec des liens vers d
 
 | Profil | Nom |
 |--------|-----|
-| ![Amory](https://avatars.githubusercontent.com/u/119336610?v=4=35x35) | **Amory Hippolyte** |
-| ![Giorgios](https://avatars.githubusercontent.com/u/40198990?v=4=35x35) | **Doussis Giorgios** |
+| <img src="https://avatars.githubusercontent.com/u/119336610?v=4" width="35" style="border-radius: 50px"> | **Amory Hippolyte** |
+| <img src="https://avatars.githubusercontent.com/u/40198990?v=4" width="35" style="border-radius: 50px"> | **Doussis Giorgios** |
 
 ---
 
