@@ -7,7 +7,8 @@
 
 # Description
 
-Docker Swarm est un utilitaire (avant l'arrivée de Kubernutes par Canoncial), qui sert à orechestrer le fonctionnement, et coordination de plusieurs dockers entre eux.
+Docker Swarm est un utilitaire (avant l'arrivée de Kubernutes par Canoncial), qui sert à orechestrer le fonctionnement,
+et coordination de plusieurs dockers entre eux.
 Plus en détail, vos dockers agiront comme si ils ne faisaient qu'un !
 
 ## Comment ça fonctionne
@@ -23,13 +24,18 @@ Alors, quelques termes techniques:
 |Task|Instance d'une execution pour un noeud|
 
 # Commencons par un container simple
+
 Partons de notre TP5, pour davantage de facilité !
 
 ## Adaptons nos compose.yaml à Swarm
-Il faut savoir que si Docker et Docker Swarm sont conçus pour fonctionner ensemble, la syntaxe entre les 2 comporte quelques particularités:
+
+Il faut savoir que si Docker et Docker Swarm sont conçus pour fonctionner ensemble, la syntaxe entre les 2 comporte
+quelques particularités:
+
 - **container_name**: Pas compatible
 - **Si autres a préciser...**
-<u>Nouvelle version compatible:</u>
+  <u>Nouvelle version compatible:</u>
+
 ```yaml
 version: '3.9'
 
@@ -67,96 +73,122 @@ volumes:
 networks:
   webnet:
 ```
+
 > N'oubliez pas de vous connecter à Dockerhub avec ``docker login``
 
 # Swarm
+
 ## Adapter le TP
-Nous n'aurons pas besoin de tout. 
+
+Nous n'aurons pas besoin de tout.
 Créez dans **./www/index.html**:
+
 ```html
+
 <html>
-        <body>
-                <h1>Coucou on dirait NGINX fonctionne !</h1>
-                <details>
-                    <summary>AH OUI !!!!</summary>
-                    C'est bien le TP8
-                </details>
-        </body>
+<body>
+<h1>Coucou on dirait NGINX fonctionne !</h1>
+<details>
+    <summary>AH OUI !!!!</summary>
+    C'est bien le TP8
+</details>
+</body>
 </html>
 ```
+
 Puis créer localement votre image.
+
 ```bash
 docker commit <app_id> <name>:<version>
+```
+
+### Mon image n'est pas dans la machine Manager
+
+Si votre image ne se trouve pas dans la machine manager, vous pourrez créer un fichier image à charger sur le manager.
+
+Dans la machine contenant l'image:
+
+```bash
 docker save -o <app.tar> <name>:<version>
 ```
-Une fois cela fait, vous avez des images pour le TP8. Il vous suffit de copier ces images sur un autre VPS afin de le configurer avec Swarm.
 
-> Vous avez plusieurs moyen de copier vos fichiers, clé USB en faisant un ``fdisk -l``et ``mount``, soit via votre ordinateur personnel, utiliser un client SFTP (Fillezilla)...
+Une fois cela fait, vous avez des images pour le TP8. Il vous suffit de copier ces images sur un autre VPS afin de le
+configurer avec Swarm.
+
+> Vous avez plusieurs moyen de copier vos fichiers, clé USB en faisant un ``fdisk -l``et ``mount``, soit via votre
+> ordinateur personnel, utiliser un client SFTP (Fillezilla)...
 
 Et enfin vous les loadez comme ceci sur l'autre VPS:
+
 ```bash
-docker load -i <file.tar>
+docker load -i <file.tar> <app>:<version>
 ```
 
 ## Initialiser Docker Swarm
+
 ### Manager
-En effet pour débuter avec Swarm, vous devrez initialiser Swarm afin que ce dernier soit actif. Il faut également décider qui sera manager et worker. Ici le VPS de l'EPHEC sera Manager.
+
+En effet pour débuter avec Swarm, vous devrez initialiser Swarm afin que ce dernier soit actif. Il faut également
+décider qui sera manager et worker. Ici le VPS de l'EPHEC sera Manager.
 
  ```bash
 docker swarm init --advertise-addr 54.36.181.57
  ```
+
  <img alt="image" src="https://github.com/user-attachments/assets/3c7efdd7-71e6-47ec-954d-cbb671cbed47"/>
  Une commande vous sera retournée a la fin de l'éxécution, elle permettra de connecter vos Workers aux managers...
 
- ### Worker
- Maintenant on va définir les containers qui seront considérés comme travailleurs, c'est eux qui vont faire fonctionner nos instances, commandés par les managers.
- Connectez-vous via la commande fournie par le manager.
+### Worker
+
+Maintenant on va définir les containers qui seront considérés comme travailleurs, c'est eux qui vont faire fonctionner
+nos instances, commandés par les managers.
+Connectez-vous via la commande fournie par le manager.
 
  ```bash
  docker swarm join --token <token> IP:PORT
  ```
 
- Vous pouvez vérifier la liaison via:
+Vous pouvez vérifier la liaison via:
+
  ```bash
  docker node ls
  ```
+
  <img alt="image" src="https://github.com/user-attachments/assets/bea20e4d-aed2-4aba-9fff-d2de14b32aa0" />
 
- # Déployer le service sur le VPS secondaire
- Il est grand temps de déployer et mettre en fonction nos services. On va d'abord checker que nos images ont bien été chargées:
+# Déployer le service sur le VPS secondaire
+
+Il est grand temps de déployer et mettre en fonction nos services. On va d'abord checker que nos images ont bien été
+chargées:
+
  ```bash
  plex@saigonoo-server:~$ sudo docker images
 REPOSITORY                                    TAG       IMAGE ID       CREATED             SIZE
-php                                           8         28e112e138f1   About an hour ago   495MB
-nginx                                         8         9d2da3810e94   About an hour ago   192MB
-ghcr.io/gethomepage/homepage                  latest    dbdd46ad96d8   9 months ago        178MB
-mongo                                         4.4       d896c071ac69   17 months ago       427MB
-organizr/organizr                             latest    339c43a24885   20 months ago       71.6MB
 hello-world                                   latest    d2c94e258dcb   2 years ago         13.3kB
-registry.rocket.chat/rocketchat/rocket.chat   5.0.4     756888235a7a   3 years ago         1.17GB
- ```
- > Ne prenez en compte que php et nginx, les autres images sont des déploiements personnels, vous ne les aurez pas sur vos VPS !
- 
- Maintenant, commencons par réecrire notre docker-compose.yaml (les fichiers www/index.html, default.conf etc sont déjà dans l'image)
+``` 
+
+Maintenant, nous allons créer un nouveau document docker-compose-swarm.yaml (plus besoin des volumes car incompatible et
+sont déjà montés dans l'image).
+
  ```yaml
- version: '3.9'
+version: '3.9'
 
 services:
   nginx:
-    image: nginx:8
-    ports: 
-      - "8090:80"
-    networks: 
+    image: nginx:tp8_hello
+    ports:
+      - "80:80"
+    networks:
       - webnet
-    deploy:    
+    deploy:
       replicas: 1
       restart_policy:
         condition: on-failure
-    depends_on:  
-      - php  
+    depends_on:
+      - php
 
   php:
-    image: php:8        # ton image commit  e avec PHP
+    image: php:8-fpm
     networks:
       - webnet
     command: >
@@ -169,13 +201,56 @@ services:
 networks:
   webnet:
 ```
+
 Déployons nos configs
+
 ```bash
-sudo docker stack deploy -c docker-compose.yaml <service_name>
+sudo docker stack deploy -c docker-compose-swarm.yaml <service_name>
 ```
-Voici nos services:
+
+Voici nos services (à consulter depuis le VPS manager):
+
 ```bash
-ID             NAME        MODE         REPLICAS   IMAGE     PORTS
-ccnq2zqeudqt   tp8_nginx   replicated   0/1        nginx:8   *:8090->80/tcp
-z1qb48ikdtjc   tp8_php     replicated   0/1        php:8     
+> sudo docker service ls
+REPOSITORY                        TAG       IMAGE ID       CREATED          SIZE
+tp8_hello                         latest    3561ce7f0431   14 minutes ago   192MB
+internetsystemsconsortium/bind9   9.18      41e1d09115c2   3 days ago       47.3MB
+nginx                             latest    ad5708199ec7   10 days ago      192MB
+php                               8-fpm     a8b070afd70c   2 weeks ago      501MB
+```
+
+## Configurer le Round-Robin
+
+Dans le fichier de zone de votre BIND9, ajoutez le même IN, le même nom sur la nouvelle IP.
+Exemple dans notre TP:
+
+```bind9
+$TTL 86400
+@   IN  SOA ns1.m1-10.doussis.be. admin.m1-10.doussis.be. (
+            2025061001 ; Serial
+            3600       ; Refresh
+            1800       ; Retry
+            1209600    ; Expire
+            86400 )    ; Minimum TTL
+
+        IN  NS  ns1.m1-10.ephec-ti.be.
+        IN  A   54.36.181.57
+
+ns1     IN      A       54.36.181.57
+www     IN      A       54.36.181.57
+www     IN      A       212.68.251.171
+```
+
+Relancez votre docker via:
+
+```bash
+sudo docker-compose down && sudo docker-compose up -d
+```
+
+Vérifier que 2 IP sont répértoriés:
+
+```bash
+> dig +short www.m1-10.doussis.be @54.36.181.57
+54.36.181.57
+212.68.251.171
 ```
