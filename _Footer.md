@@ -1,1 +1,1 @@
-Made by Giorgios and Hip
+Made by <a><img width="30px" src="https://avatars.githubusercontent.com/u/119336610?v=4"/>**Amory Hippolyte**<a> and <a><img width="30px" src="https://avatars.githubusercontent.com/u/40198990?v=4"/>**Doussis Giorgios**</a>
