@@ -3,6 +3,11 @@
 
 ---
 
+## 0. Notre schéma réseau:
+![img](https://media.discordapp.net/attachments/1408097694693720126/1410529595500793948/IMG_5796.jpg?ex=68b1598d&is=68b0080d&hm=96b25c02d1f48e17bbc6e1b5bee7a03f06fc13ae8c165ba46d5d56413b72c923&=&format=webp&width=818&height=740)
+
+---
+
 ## 1. Hôte Docker / VPS – TP3 : Sécurisation du VPS
 
 ### a) Identifier les biens à protéger
